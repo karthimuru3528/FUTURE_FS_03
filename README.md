@@ -23,8 +23,8 @@
 
 | Resource | Link |
 |---|---|
-| Live Website | [Visit Kaapi Courtyard](YOUR_DEPLOYED_WEBSITE_URL) |
-| Admin Dashboard | [Open Admin Dashboard](YOUR_DEPLOYED_WEBSITE_URL/admin.html) |
+| Live Website | [Visit Kaapi Courtyard](https://future-fs-03-1-ptxj.onrender.com/) |
+| Admin Dashboard | [Open Admin Dashboard](https://future-fs-03-1-ptxj.onrender.com//admin.html) |
 | Demo Video | [Watch Project Demonstration](YOUR_DEMO_VIDEO_URL) |
 | GitHub Repository | [View Source Code](https://github.com/karthimuru3528/FUTURE_FS_03.git) |
 
