@@ -25,7 +25,7 @@
 |---|---|
 | Live Website | [Visit Kaapi Courtyard](https://future-fs-03-qqly.onrender.com) |
 | Admin Dashboard | [Open Admin Dashboard](https://future-fs-03-1-ptxj.onrender.com//admin.html) |
-| Demo Video | [Watch Project Demonstration](YOUR_DEMO_VIDEO_URL) |
+| Demo Video | [Watch Project Demonstration](https://github.com/user-attachments/assets/e33153c6-7253-42ac-af53-f697adf5ec12) |
 | GitHub Repository | [View Source Code](https://github.com/karthimuru3528/FUTURE_FS_03.git) |
 
 ---
@@ -34,7 +34,7 @@
 
 Watch the project demonstration to explore the customer ordering process, admin dashboard, kitchen management, reservations, and automated email receipts.
 
-**▶ [Watch Kaapi Courtyard Demo Video](YOUR_DEMO_VIDEO_URL)**
+**▶ [Watch Kaapi Courtyard Demo Video](https://github.com/user-attachments/assets/e33153c6-7253-42ac-af53-f697adf5ec12)**
 
 ---
 
