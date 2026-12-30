@@ -1,13 +1,9 @@
-
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 require("dotenv").config();
-const nodemailer = require("nodemailer");
-const dns = require("dns");
-
-dns.setDefaultResultOrder("ipv4first");
+const { Resend } = require("resend");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -134,10 +130,6 @@ if (!fs.existsSync(DEMO_MENU_FILE)) {
 // --------------------------------------
 // MIGRATE OLD DATA
 // --------------------------------------
-
-// Preserve existing orders and bookings.
-// Old demo orders go into Demo Admin storage.
-// Real customer orders go into Main Admin storage.
 
 const OLD_ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 const OLD_BOOKINGS_FILE = path.join(DATA_DIR, "bookings.json");
@@ -325,14 +317,27 @@ function validIndianPhone(phone) {
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[char]);
 }
 
+// --------------------------------------
+// PDF RECEIPT GENERATION
+// --------------------------------------
+
 function buildOrderReceiptPDF(order) {
-  // Build a small, dependency-free PDF so receipts work without another runtime package.
   const amount = value => `INR ${Number(value || 0).toFixed(2)}`;
-  const date = new Date(order.createdAt || Date.now()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+
+  const date = new Date(
+    order.createdAt || Date.now()
+  ).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata"
+  });
+
   const lines = [
     { text: "KAAPI COURTYARD", bold: true, size: 20 },
     { text: "CUSTOMER BILL / RECEIPT", bold: true, size: 12 },
@@ -347,14 +352,21 @@ function buildOrderReceiptPDF(order) {
   ];
 
   for (const item of (order.items || [])) {
-    const name = String(item.name || "Item").replace(/[^\x20-\x7E]/g, "?").slice(0, 25);
+    const name = String(item.name || "Item")
+      .replace(/[^\x20-\x7E]/g, "?")
+      .slice(0, 25);
+
     const qty = Number(item.quantity || 0);
     const price = Number(item.price || 0);
-    const row = `${name.padEnd(28)} ${String(qty).padStart(3)}       ${amount(price).padStart(12)}      ${amount(price * qty).padStart(12)}`;
+
+    const row =
+      `${name.padEnd(28)} ${String(qty).padStart(3)}       ${amount(price).padStart(12)}      ${amount(price * qty).padStart(12)}`;
+
     lines.push({ text: row });
   }
 
   const total = Number(order.total || 0);
+
   lines.push(
     { text: "--------------------------------------------------------------------------" },
     { text: `Subtotal: ${amount(total)}`, bold: true },
@@ -367,24 +379,50 @@ function buildOrderReceiptPDF(order) {
   );
 
   const wrapped = [];
+
   for (const line of lines) {
     const size = line.size || 10;
-    const value = String(line.text ?? "").replace(/[^\x20-\x7E]/g, "?");
-    if (!value) { wrapped.push({ ...line, text: "", size }); continue; }
-    for (let i = 0; i < value.length; i += 88) wrapped.push({ ...line, text: value.slice(i, i + 88), size });
+
+    const value = String(line.text ?? "")
+      .replace(/[^\x20-\x7E]/g, "?");
+
+    if (!value) {
+      wrapped.push({ ...line, text: "", size });
+      continue;
+    }
+
+    for (let i = 0; i < value.length; i += 88) {
+      wrapped.push({
+        ...line,
+        text: value.slice(i, i + 88),
+        size
+      });
+    }
   }
 
   const pageHeight = Math.max(842, 100 + wrapped.length * 19);
   let y = pageHeight - 55;
+
   const commands = [];
+
   for (const line of wrapped) {
     const font = line.bold ? "F2" : "F1";
     const size = line.size || 10;
-    const safe = line.text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-    commands.push(`BT /${font} ${size} Tf 50 ${y} Td (${safe}) Tj ET`);
+
+    const safe = line.text
+      .replace(/\\/g, "\\\\")
+      .replace(/\(/g, "\\(")
+      .replace(/\)/g, "\\)");
+
+    commands.push(
+      `BT /${font} ${size} Tf 50 ${y} Td (${safe}) Tj ET`
+    );
+
     y -= line.text ? 19 : 10;
   }
+
   const stream = commands.join("\n");
+
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -393,73 +431,171 @@ function buildOrderReceiptPDF(order) {
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
     `<< /Length ${Buffer.byteLength(stream, "ascii")} >>\nstream\n${stream}\nendstream`
   ];
+
   let pdf = "%PDF-1.4\n% Kaapi Courtyard receipt\n";
   const offsets = [0];
+
   objects.forEach((object, index) => {
     offsets.push(Buffer.byteLength(pdf, "ascii"));
     pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
   });
+
   const xrefOffset = Buffer.byteLength(pdf, "ascii");
+
   pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i < offsets.length; i++) pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
   return Buffer.from(pdf, "ascii");
 }
 
-async function sendOrderReceiptEmail(order, recipientOverride = "") {
-  const { SMTP_USER, SMTP_PASS, RECEIPT_FROM } = process.env;
-  if (!SMTP_USER || !SMTP_PASS) throw new Error("Email is not configured. Add SMTP_USER and SMTP_PASS.");
-  const recipient = recipientOverride || order.customerEmail;
-  if (!recipient) throw new Error("This order has no customer email address.");
+// --------------------------------------
+// RESEND EMAIL RECEIPT
+// --------------------------------------
 
-  const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
-  auth: {
-    user: SMTP_USER,
-    pass: SMTP_PASS
-  },
-  connectionTimeout: 30000,
-  greetingTimeout: 30000,
-  socketTimeout: 30000
-});
+async function sendOrderReceiptEmail(order, recipientOverride = "") {
+  const { RESEND_API_KEY, RECEIPT_FROM } = process.env;
+
+  if (!RESEND_API_KEY) {
+    throw new Error(
+      "Email is not configured. Add RESEND_API_KEY in Render Environment."
+    );
+  }
+
+  const recipient = recipientOverride || order.customerEmail;
+
+  if (!recipient) {
+    throw new Error("This order has no customer email address.");
+  }
+
+  const resend = new Resend(RESEND_API_KEY);
+
   const itemRows = (order.items || []).map(item => {
     const amount = Number(item.price) * Number(item.quantity);
-    return `<tr><td style="padding:9px;border-bottom:1px solid #eee">${escapeHTML(item.name)}</td>
+
+    return `<tr>
+      <td style="padding:9px;border-bottom:1px solid #eee">${escapeHTML(item.name)}</td>
       <td style="padding:9px;text-align:center;border-bottom:1px solid #eee">${Number(item.quantity)}</td>
       <td style="padding:9px;text-align:right;border-bottom:1px solid #eee">₹${Number(item.price).toFixed(2)}</td>
-      <td style="padding:9px;text-align:right;border-bottom:1px solid #eee">₹${amount.toFixed(2)}</td></tr>`;
+      <td style="padding:9px;text-align:right;border-bottom:1px solid #eee">₹${amount.toFixed(2)}</td>
+    </tr>`;
   }).join("");
-  const total = Number(order.total || 0);
-  const date = new Date(order.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-  const paymentStatus = order.paymentStatus || "Not recorded";
-  const html = `<!doctype html><html><body style="margin:0;background:#f7f4ef;font-family:Arial,sans-serif;color:#29251f">
-    <div style="max-width:640px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden">
-      <div style="background:#3b2b20;color:#fff;padding:24px;text-align:center"><h1 style="margin:0">Kaapi Courtyard</h1><p>Good food. Great memories.</p></div>
-      <div style="padding:24px"><h2>Your order is completed!</h2><p>Hello ${escapeHTML(order.customerName)},</p>
-      <p>Thank you for ordering from Kaapi Courtyard. Here is your bill.</p>
-      <p><strong>Order:</strong> ${escapeHTML(order.orderNumber)}<br><strong>Date:</strong> ${escapeHTML(date)}</p>
-      <table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f5eee6">
-      <th style="padding:9px;text-align:left">Item</th><th>Qty</th><th style="text-align:right">Price</th><th style="padding:9px;text-align:right">Amount</th>
-      </tr></thead><tbody>${itemRows}</tbody></table>
-      <div style="text-align:right;padding:18px 8px"><p><strong>Subtotal: ₹${total.toFixed(2)}</strong></p>
-      <h2>Total: ₹${total.toFixed(2)}</h2><p>Payment status: ${escapeHTML(paymentStatus)}</p></div>
-      <p>We appreciate your visit. Thank you, and hope to serve you again!</p><p style="color:#777;font-size:12px">Automatically generated receipt.</p></div></div></body></html>`;
-  await transporter.sendMail({
-    from: RECEIPT_FROM || `"Kaapi Courtyard" <${SMTP_USER}>`,
-    to: recipient,
-    subject: `Your Kaapi Courtyard receipt - ${order.orderNumber}`,
-    text: `Kaapi Courtyard\nOrder ${order.orderNumber}\nDate: ${date}\n${(order.items || []).map(item => `${item.name} x ${item.quantity} - ₹${(Number(item.price) * Number(item.quantity)).toFixed(2)}`).join("\n")}\nSubtotal: ₹${total.toFixed(2)}\nTotal: ₹${total.toFixed(2)}\nPayment status: ${paymentStatus}\nThank you for ordering from Kaapi Courtyard!`,
-    html,
-    attachments: [{
-      filename: `Kaapi-Courtyard-${String(order.orderNumber || "receipt").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
-      content: buildOrderReceiptPDF(order),
-      contentType: "application/pdf"
-    }]
-  });
-}
 
+  const total = Number(order.total || 0);
+
+  const date = new Date(
+    order.createdAt || Date.now()
+  ).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata"
+  });
+
+  const paymentStatus = order.paymentStatus || "Not recorded";
+
+  const html = `<!doctype html>
+<html>
+<body style="margin:0;background:#f7f4ef;font-family:Arial,sans-serif;color:#29251f">
+  <div style="max-width:640px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden">
+    <div style="background:#3b2b20;color:#fff;padding:24px;text-align:center">
+      <h1 style="margin:0">Kaapi Courtyard</h1>
+      <p>Good food. Great memories.</p>
+    </div>
+
+    <div style="padding:24px">
+      <h2>Your order is completed!</h2>
+
+      <p>Hello ${escapeHTML(order.customerName)},</p>
+
+      <p>
+        Thank you for ordering from Kaapi Courtyard.
+        Here is your bill.
+      </p>
+
+      <p>
+        <strong>Order:</strong> ${escapeHTML(order.orderNumber)}<br>
+        <strong>Date:</strong> ${escapeHTML(date)}
+      </p>
+
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:#f5eee6">
+            <th style="padding:9px;text-align:left">Item</th>
+            <th>Qty</th>
+            <th style="text-align:right">Price</th>
+            <th style="padding:9px;text-align:right">Amount</th>
+          </tr>
+        </thead>
+
+        <tbody>${itemRows}</tbody>
+      </table>
+
+      <div style="text-align:right;padding:18px 8px">
+        <p><strong>Subtotal: ₹${total.toFixed(2)}</strong></p>
+        <h2>Total: ₹${total.toFixed(2)}</h2>
+        <p>Payment status: ${escapeHTML(paymentStatus)}</p>
+      </div>
+
+      <p>
+        We appreciate your visit.
+        Thank you, and hope to serve you again!
+      </p>
+
+      <p style="color:#777;font-size:12px">
+        Automatically generated receipt.
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const pdfBuffer = buildOrderReceiptPDF(order);
+
+  const from =
+    RECEIPT_FROM ||
+    "Kaapi Courtyard <onboarding@resend.dev>";
+
+  const { data, error } = await resend.emails.send({
+    from,
+    to: [recipient],
+    subject: `Your Kaapi Courtyard receipt - ${order.orderNumber}`,
+
+    text: `Kaapi Courtyard
+Order ${order.orderNumber}
+Date: ${date}
+${(order.items || []).map(item =>
+  `${item.name} x ${item.quantity} - ₹${(
+    Number(item.price) * Number(item.quantity)
+  ).toFixed(2)}`
+).join("\n")}
+Subtotal: ₹${total.toFixed(2)}
+Total: ₹${total.toFixed(2)}
+Payment status: ${paymentStatus}
+Thank you for ordering from Kaapi Courtyard!`,
+
+    html,
+
+    attachments: [
+      {
+        filename: `Kaapi-Courtyard-${String(
+          order.orderNumber || "receipt"
+        ).replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
+
+        content: pdfBuffer.toString("base64")
+      }
+    ]
+  });
+
+  if (error) {
+    throw new Error(
+      error.message || "Resend could not send the receipt email."
+    );
+  }
+
+  return data;
+}
 
 // --------------------------------------
 // ADMIN LOGIN
@@ -474,9 +610,11 @@ app.post("/api/admin/login", (req, res) => {
   if (adminId === ADMIN_ID && password === ADMIN_PASSWORD) {
     role = "main";
     authenticatedId = ADMIN_ID;
+
   } else if (adminId === DEMO_ID && password === DEMO_PASSWORD) {
     role = "demo";
     authenticatedId = DEMO_ID;
+
   } else {
     return res.status(401).json({
       success: false,
@@ -496,6 +634,7 @@ app.post("/api/admin/login", (req, res) => {
     adminId: authenticatedId,
     role,
     adminKey,
+
     message: role === "demo"
       ? "Demo Admin login successful."
       : "Main Admin login successful."
@@ -524,8 +663,11 @@ app.post("/api/admin/logout", (req, res) => {
 // --------------------------------------
 
 app.get("/api/menu", (req, res) => {
-  // Customers always see the Main Admin's published menu.
-  const menu = readJSON(MAIN_MENU_FILE, readJSON(MENU_FILE, []));
+  const menu = readJSON(
+    MAIN_MENU_FILE,
+    readJSON(MENU_FILE, [])
+  );
+
   res.json(menu.filter(item => item.available !== false));
 });
 
@@ -541,14 +683,27 @@ app.post("/api/admin/menu", requireAdmin, (req, res) => {
   const price = Number(req.body.price);
   const image = cleanText(req.body.image);
 
-  if (name.length < 2 || cat.length < 2 || !Number.isFinite(price) || price <= 0) {
-    return res.status(400).json({ message: "Enter a food name, category and valid price." });
+  if (
+    name.length < 2 ||
+    cat.length < 2 ||
+    !Number.isFinite(price) ||
+    price <= 0
+  ) {
+    return res.status(400).json({
+      message: "Enter a food name, category and valid price."
+    });
   }
 
   const file = getMenuFile(req);
   const menu = readJSON(file, []);
+
   const item = {
-    id: menu.reduce((max, current) => Math.max(max, Number(current.id) || 0), 0) + 1,
+    id: menu.reduce(
+      (max, current) =>
+        Math.max(max, Number(current.id) || 0),
+      0
+    ) + 1,
+
     name,
     cat,
     price: Math.round(price * 100) / 100,
@@ -556,22 +711,43 @@ app.post("/api/admin/menu", requireAdmin, (req, res) => {
     image,
     available: req.body.available !== false
   };
+
   menu.push(item);
   writeJSON(file, menu);
-  res.status(201).json({ success: true, item });
+
+  res.status(201).json({
+    success: true,
+    item
+  });
 });
 
 app.put("/api/admin/menu/:id", requireAdmin, (req, res) => {
   const file = getMenuFile(req);
   const menu = readJSON(file, []);
-  const item = menu.find(entry => Number(entry.id) === Number(req.params.id));
-  if (!item) return res.status(404).json({ message: "Menu item not found." });
+
+  const item = menu.find(
+    entry => Number(entry.id) === Number(req.params.id)
+  );
+
+  if (!item) {
+    return res.status(404).json({
+      message: "Menu item not found."
+    });
+  }
 
   const name = cleanText(req.body.name);
   const cat = cleanText(req.body.cat);
   const price = Number(req.body.price);
-  if (name.length < 2 || cat.length < 2 || !Number.isFinite(price) || price <= 0) {
-    return res.status(400).json({ message: "Enter a food name, category and valid price." });
+
+  if (
+    name.length < 2 ||
+    cat.length < 2 ||
+    !Number.isFinite(price) ||
+    price <= 0
+  ) {
+    return res.status(400).json({
+      message: "Enter a food name, category and valid price."
+    });
   }
 
   item.name = name;
@@ -580,27 +756,59 @@ app.put("/api/admin/menu/:id", requireAdmin, (req, res) => {
   item.note = cleanText(req.body.note);
   item.image = cleanText(req.body.image);
   item.available = req.body.available !== false;
+
   writeJSON(file, menu);
-  res.json({ success: true, item });
+
+  res.json({
+    success: true,
+    item
+  });
 });
 
 app.patch("/api/admin/menu/:id/availability", requireAdmin, (req, res) => {
   const file = getMenuFile(req);
   const menu = readJSON(file, []);
-  const item = menu.find(entry => Number(entry.id) === Number(req.params.id));
-  if (!item) return res.status(404).json({ message: "Menu item not found." });
+
+  const item = menu.find(
+    entry => Number(entry.id) === Number(req.params.id)
+  );
+
+  if (!item) {
+    return res.status(404).json({
+      message: "Menu item not found."
+    });
+  }
+
   item.available = Boolean(req.body.available);
+
   writeJSON(file, menu);
-  res.json({ success: true, item });
+
+  res.json({
+    success: true,
+    item
+  });
 });
 
 app.delete("/api/admin/menu/:id", requireAdmin, (req, res) => {
   const file = getMenuFile(req);
   const menu = readJSON(file, []);
-  const updated = menu.filter(entry => Number(entry.id) !== Number(req.params.id));
-  if (updated.length === menu.length) return res.status(404).json({ message: "Menu item not found." });
+
+  const updated = menu.filter(
+    entry => Number(entry.id) !== Number(req.params.id)
+  );
+
+  if (updated.length === menu.length) {
+    return res.status(404).json({
+      message: "Menu item not found."
+    });
+  }
+
   writeJSON(file, updated);
-  res.json({ success: true, message: "Menu item deleted." });
+
+  res.json({
+    success: true,
+    message: "Menu item deleted."
+  });
 });
 
 // --------------------------------------
@@ -625,8 +833,13 @@ app.post("/api/orders", (req, res) => {
     });
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) || customerEmail.length > 254) {
-    return res.status(400).json({ message: "Enter a valid email address for your receipt." });
+  if (
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) ||
+    customerEmail.length > 254
+  ) {
+    return res.status(400).json({
+      message: "Enter a valid email address for your receipt."
+    });
   }
 
   if (!Array.isArray(requestedItems) || requestedItems.length === 0) {
@@ -635,12 +848,16 @@ app.post("/api/orders", (req, res) => {
     });
   }
 
-  const menu = readJSON(MAIN_MENU_FILE, readJSON(MENU_FILE, []));
+  const menu = readJSON(
+    MAIN_MENU_FILE,
+    readJSON(MENU_FILE, [])
+  );
+
   const items = [];
 
   for (const requested of requestedItems) {
-    const menuItem = menu.find(item =>
-      Number(item.id) === Number(requested.id)
+    const menuItem = menu.find(
+      item => Number(item.id) === Number(requested.id)
     );
 
     const quantity = Number(requested.quantity);
@@ -701,7 +918,6 @@ app.post("/api/orders", (req, res) => {
 
 // --------------------------------------
 // PUBLIC CUSTOMER ORDER TRACKING
-// Requires order number + phone number to protect customer details.
 // --------------------------------------
 
 app.post("/api/orders/track", (req, res) => {
@@ -714,9 +930,8 @@ app.post("/api/orders/track", (req, res) => {
     });
   }
 
-  // Search both independent copies. Public tracking only reads the order;
-  // it cannot edit or delete either admin's copy.
   const mainOrders = readJSON(MAIN_ORDERS_FILE, []);
+
   const order = mainOrders.find(item =>
     String(item.orderNumber || "").toUpperCase() === orderNumber &&
     item.customerPhone === customerPhone
@@ -730,6 +945,7 @@ app.post("/api/orders/track", (req, res) => {
 
   return res.json({
     success: true,
+
     order: {
       orderNumber: order.orderNumber,
       customerName: order.customerName,
@@ -753,15 +969,8 @@ app.get("/api/orders", requireAdmin, (req, res) => {
 });
 
 // --------------------------------------
-// UPDATE ORDER STATUS
-// Each account updates only its own copy.
+// UPDATE ORDER STATUS + SEND RECEIPT
 // --------------------------------------
-
-
- // --------------------------------------
- // UPDATE ORDER STATUS
- // Each account updates only its own copy.
- // --------------------------------------
 
 app.patch("/api/orders/:id/status", requireAdmin, async (req, res) => {
   const allowedStatuses = [
@@ -783,7 +992,9 @@ app.patch("/api/orders/:id/status", requireAdmin, async (req, res) => {
   const storage = getStorage(req);
   const orders = readJSON(storage.orders, []);
 
-  const order = orders.find(item => item.id === req.params.id);
+  const order = orders.find(
+    item => item.id === req.params.id
+  );
 
   if (!order) {
     return res.status(404).json({
@@ -792,6 +1003,7 @@ app.patch("/api/orders/:id/status", requireAdmin, async (req, res) => {
   }
 
   const previousStatus = order.status;
+
   order.status = status;
   order.updatedAt = new Date().toISOString();
 
@@ -804,22 +1016,30 @@ app.patch("/api/orders/:id/status", requireAdmin, async (req, res) => {
   ) {
     order.receiptEmailAttemptedAt = new Date().toISOString();
     order.receiptEmailStatus = "sending";
+
     writeJSON(storage.orders, orders);
 
     try {
-      // Send to the customer's email in both Main and Demo Admin.
       await sendOrderReceiptEmail(order);
 
       order.receiptEmailStatus = "sent";
       order.receiptEmailSentAt = new Date().toISOString();
-      receiptEmailMessage = " Receipt email sent to the customer.";
+
+      receiptEmailMessage =
+        " Receipt email sent to the customer.";
 
     } catch (emailError) {
-      console.error("Receipt email failed for", order.orderNumber, emailError);
+      console.error(
+        "Receipt email failed for",
+        order.orderNumber,
+        emailError
+      );
 
       order.receiptEmailStatus = "failed";
       order.receiptEmailError = emailError.message;
-      receiptEmailMessage = " Order completed, but receipt email failed. Check email configuration.";
+
+      receiptEmailMessage =
+        " Order completed, but receipt email failed. Check email configuration.";
     }
   }
 
@@ -834,15 +1054,14 @@ app.patch("/api/orders/:id/status", requireAdmin, async (req, res) => {
 
 // --------------------------------------
 // DELETE ORDER
-// Each account deletes only its own copy.
 // --------------------------------------
 
 app.delete("/api/orders/:id", requireAdmin, (req, res) => {
   const storage = getStorage(req);
   const orders = readJSON(storage.orders, []);
 
-  const updated = orders.filter(item =>
-    item.id !== req.params.id
+  const updated = orders.filter(
+    item => item.id !== req.params.id
   );
 
   if (updated.length === orders.length) {
@@ -950,15 +1169,14 @@ app.get("/api/bookings", requireAdmin, (req, res) => {
 
 // --------------------------------------
 // ADMIN DELETE BOOKING
-// Each account deletes only its own copy.
 // --------------------------------------
 
 app.delete("/api/bookings/:id", requireAdmin, (req, res) => {
   const storage = getStorage(req);
   const bookings = readJSON(storage.bookings, []);
 
-  const updated = bookings.filter(item =>
-    item.id !== req.params.id
+  const updated = bookings.filter(
+    item => item.id !== req.params.id
   );
 
   if (updated.length === bookings.length) {
@@ -975,31 +1193,40 @@ app.delete("/api/bookings/:id", requireAdmin, (req, res) => {
   });
 });
 
-
 // --------------------------------------
 // CUSTOMER REVIEWS & RATINGS
 // --------------------------------------
 
-// Public visitors see the Main Admin's review list.
 app.get("/api/reviews", (req, res) => {
   const reviews = readJSON(MAIN_REVIEWS_FILE, []);
   res.json(reviews);
 });
 
-// A customer review is copied into both accounts at submission time.
 app.post("/api/reviews", (req, res) => {
   const name = cleanText(req.body.name);
   const comment = cleanText(req.body.comment);
   const rating = Number(req.body.rating);
 
   if (name.length < 2 || name.length > 60) {
-    return res.status(400).json({ message: "Please enter a name between 2 and 60 characters." });
+    return res.status(400).json({
+      message: "Please enter a name between 2 and 60 characters."
+    });
   }
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return res.status(400).json({ message: "Please choose a rating from 1 to 5 stars." });
+
+  if (
+    !Number.isInteger(rating) ||
+    rating < 1 ||
+    rating > 5
+  ) {
+    return res.status(400).json({
+      message: "Please choose a rating from 1 to 5 stars."
+    });
   }
+
   if (comment.length < 5 || comment.length > 600) {
-    return res.status(400).json({ message: "Your review must be between 5 and 600 characters." });
+    return res.status(400).json({
+      message: "Your review must be between 5 and 600 characters."
+    });
   }
 
   const review = {
@@ -1010,29 +1237,55 @@ app.post("/api/reviews", (req, res) => {
     createdAt: new Date().toISOString()
   };
 
-  for (const file of [MAIN_REVIEWS_FILE, DEMO_REVIEWS_FILE]) {
+  for (const file of [
+    MAIN_REVIEWS_FILE,
+    DEMO_REVIEWS_FILE
+  ]) {
     const reviews = readJSON(file, []);
+
     reviews.unshift({ ...review });
+
     writeJSON(file, reviews);
   }
 
-  res.status(201).json({ success: true, message: "Thank you! Your review has been submitted.", review });
+  res.status(201).json({
+    success: true,
+    message: "Thank you! Your review has been submitted.",
+    review
+  });
 });
 
 app.get("/api/admin/reviews", requireAdmin, (req, res) => {
-  const file = req.adminRole === "demo" ? DEMO_REVIEWS_FILE : MAIN_REVIEWS_FILE;
+  const file = req.adminRole === "demo"
+    ? DEMO_REVIEWS_FILE
+    : MAIN_REVIEWS_FILE;
+
   res.json(readJSON(file, []));
 });
 
 app.delete("/api/admin/reviews/:id", requireAdmin, (req, res) => {
-  const file = req.adminRole === "demo" ? DEMO_REVIEWS_FILE : MAIN_REVIEWS_FILE;
+  const file = req.adminRole === "demo"
+    ? DEMO_REVIEWS_FILE
+    : MAIN_REVIEWS_FILE;
+
   const reviews = readJSON(file, []);
-  const updated = reviews.filter(review => review.id !== req.params.id);
+
+  const updated = reviews.filter(
+    review => review.id !== req.params.id
+  );
+
   if (updated.length === reviews.length) {
-    return res.status(404).json({ message: "Review not found." });
+    return res.status(404).json({
+      message: "Review not found."
+    });
   }
+
   writeJSON(file, updated);
-  res.json({ success: true, message: "Review deleted." });
+
+  res.json({
+    success: true,
+    message: "Review deleted."
+  });
 });
 
 // --------------------------------------
