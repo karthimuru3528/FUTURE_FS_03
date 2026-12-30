@@ -1,0 +1,28 @@
+[
+  {
+    "id": "40c04adf-271e-4a13-b6d8-d3e4adfae6ac",
+    "orderNumber": "KC-856699",
+    "customerName": "Karthikeyan",
+    "phone": "7339487228",
+    "items": [
+      {
+        "id": 1,
+        "name": "Filter coffee",
+        "price": 40,
+        "quantity": 1,
+        "subtotal": 40
+      },
+      {
+        "id": 4,
+        "name": "Masala dosa",
+        "price": 110,
+        "quantity": 2,
+        "subtotal": 220
+      }
+    ],
+    "total": 260,
+    "status": "Preparing",
+    "createdAt": "2026-12-23T13:34:16.699Z",
+    "updatedAt": "2026-12-23T13:36:48.449Z"
+  }
+]

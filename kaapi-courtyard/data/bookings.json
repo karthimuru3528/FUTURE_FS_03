@@ -1,0 +1,36 @@
+[
+  {
+    "id": "36cec795-700d-4e24-8918-88e6307bb3f4",
+    "name": "Somu",
+    "phone": "7397547955",
+    "date": "2026-12-24",
+    "time": "15:00",
+    "guests": 4,
+    "createdAt": "2026-12-23T14:22:47.715Z"
+  },
+  {
+    "id": "1e779162-842b-4375-b6a6-dfbda3cef4cc",
+    "name": "Karthikeyan",
+    "phone": "8870304920",
+    "date": "2026-12-22",
+    "time": "20:00",
+    "guests": 2
+  },
+  {
+    "id": "577c40a3-2269-4fe0-baff-0586e08d86b9",
+    "name": "nithya",
+    "phone": "9047247166",
+    "date": "2026-12-22",
+    "time": "20:30",
+    "guests": 2
+  },
+  {
+    "id": "cf4ba89b-f47b-45d9-a4b1-ab14e955c762",
+    "name": "Ramu",
+    "phone": "9943832765",
+    "date": "2026-12-23",
+    "time": "19:30",
+    "guests": 2,
+    "createdAt": "2026-12-23T13:36:06.683Z"
+  }
+]

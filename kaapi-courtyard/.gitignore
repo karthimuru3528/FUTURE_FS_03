@@ -1,0 +1,6 @@
+node_modules/
+.env
+data/main/orders.json
+data/main/bookings.json
+data/demo/orders.json
+data/demo/bookings.json

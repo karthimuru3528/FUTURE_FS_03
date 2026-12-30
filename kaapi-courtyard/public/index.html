@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kaapi Courtyard - Traditional South Indian coffee, tiffin and sweets in Poolankurichi, Sivaganga.">
+  <title>Kaapi Courtyard | Taste of Tradition</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home">
+      <span class="brand-icon">☕</span>
+      <span>Kaapi <strong>Courtyard</strong></span>
+    </a>
+
+    <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation">☰</button>
+
+    <nav class="main-nav" id="mobile-nav">
+      <a href="#home">Home</a>
+      <a href="#story">Our Story</a>
+      <a href="#menu">Menu</a>
+      <a href="#booking">Reservations</a>
+      <a href="#track-order">Track Order</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#contact">Contact</a>
+      <a class="nav-cart" href="#order">My Cart (<span id="cart-count">0</span>)</a>
+      <a class="admin-link" href="admin.html">Admin Login</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-content">
+        <span class="eyebrow">A LITTLE TASTE OF SOUTH INDIA</span>
+        <h1>Good food.<br><span>Great memories.</span></h1>
+        <p>Freshly prepared favourites, traditional flavours and the warmth of a perfect cup of kaapi.</p>
+        <div class="hero-actions">
+          <a href="#menu" class="btn btn-primary">Explore Our Menu</a>
+          <a href="#booking" class="btn btn-outline">Reserve a Table</a>
+        </div>
+        <div class="hero-location">📍 Poolankurichi, Sivaganga, Tamil Nadu</div>
+      </div>
+
+      <div class="hero-image">
+        <img
+          src="https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1000&q=85"
+          alt="A warm cup of tea"
+        >
+      </div>
+    </section>
+
+    <section class="story-section section" id="story">
+      <div class="story-image">
+        <img
+          src="https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=900&q=85"
+          alt="Warm and welcoming cafe interior"
+          loading="lazy"
+        >
+      </div>
+      <div class="story-content">
+        <span class="eyebrow">OUR STORY</span>
+        <h2>Tradition served with love.</h2>
+        <p>At Kaapi Courtyard, we celebrate the simple joy of good South Indian food. From a comforting cup of filter coffee to delicious tiffin favourites and traditional sweets, every visit is an invitation to slow down and enjoy.</p>
+        <a href="#menu" class="text-link">Discover our menu →</a>
+      </div>
+    </section>
+
+    <section class="menu-section section" id="menu">
+      <div class="section-heading">
+        <span class="eyebrow">MADE FRESH FOR YOU</span>
+        <h2>Our Menu</h2>
+        <p>Explore your favourites and add them to your cart.</p>
+      </div>
+
+      <div class="menu-filters" id="menu-filters"></div>
+      <div class="menu-list" id="menu-list">
+        <p class="loading-message">Loading our menu...</p>
+      </div>
+    </section>
+
+    <section class="order-section section" id="order">
+      <div class="section-heading">
+        <span class="eyebrow">YOUR FAVOURITES</span>
+        <h2>Your Order</h2>
+        <p>Review your items and place your order.</p>
+      </div>
+
+      <div class="order-layout">
+        <div class="cart-panel">
+          <h3>Shopping Cart</h3>
+          <div id="cart-items">
+            <p class="empty-message">Your cart is empty. Add something delicious!</p>
+          </div>
+          <div class="cart-summary">
+            <div class="cart-summary-row">
+              <span>Items</span>
+              <strong id="cart-item-count">0</strong>
+            </div>
+            <div class="cart-summary-row total-row">
+              <span>Total</span>
+              <strong>₹<span id="cart-total">0</span></strong>
+            </div>
+          </div>
+        </div>
+
+        <form class="checkout-panel" id="order-form">
+          <h3>Customer Details</h3>
+
+          <label for="customer-name">Your Name</label>
+          <input id="customer-name" type="text" placeholder="Enter your name" required minlength="2">
+
+          <label for="customer-phone">Mobile Number</label>
+          <input id="customer-phone" type="tel" placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" maxlength="10" required>
+
+          <label for="customer-email">Email Address (for your bill)</label>
+          <input id="customer-email" type="email" placeholder="you@example.com" maxlength="254" required>
+
+          <button class="btn btn-primary btn-full" id="place-order-btn" type="submit">Place Order</button>
+          <p class="form-message" id="order-message" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="tracking-section section" id="track-order">
+      <div class="section-heading">
+        <span class="eyebrow">STAY UPDATED</span>
+        <h2>Track Your Order</h2>
+        <p>Enter the order number from your confirmation and the mobile number used to place it.</p>
+      </div>
+
+      <form class="tracking-form" id="tracking-form">
+        <div class="tracking-fields">
+          <div>
+            <label for="tracking-order-number">Order Number</label>
+            <input id="tracking-order-number" type="text" placeholder="Example: KC-1234567" required maxlength="30">
+          </div>
+          <div>
+            <label for="tracking-phone">Mobile Number</label>
+            <input id="tracking-phone" type="tel" placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" maxlength="10" required>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="track-order-btn" type="submit">Track Order</button>
+        <p class="form-message" id="tracking-message" aria-live="polite"></p>
+        <div id="tracking-result" class="tracking-result" aria-live="polite"></div>
+      </form>
+    </section>
+
+
+    <section class="reviews-section section" id="reviews">
+      <div class="section-heading">
+        <span class="eyebrow">YOUR EXPERIENCE MATTERS</span>
+        <h2>Customer Reviews</h2>
+        <p>Had a lovely visit? Share your experience with Kaapi Courtyard.</p>
+      </div>
+      <div class="reviews-summary" id="reviews-summary" aria-live="polite">Loading customer reviews...</div>
+      <div class="reviews-list" id="reviews-list"></div>
+      <form class="review-form" id="review-form">
+        <h3>Write a Review</h3>
+        <div class="review-form-grid">
+          <div><label for="review-name">Your Name</label><input id="review-name" type="text" minlength="2" maxlength="60" placeholder="Enter your name" required></div>
+          <div><label for="review-rating">Your Rating</label><select id="review-rating" required><option value="">Choose stars</option><option value="5">★★★★★ - Excellent</option><option value="4">★★★★ - Very good</option><option value="3">★★★ - Good</option><option value="2">★★ - Fair</option><option value="1">★ - Poor</option></select></div>
+        </div>
+        <label for="review-comment">Your Review</label>
+        <textarea id="review-comment" rows="4" minlength="5" maxlength="600" placeholder="Tell us what you enjoyed..." required></textarea>
+        <button class="btn btn-primary" id="submit-review-btn" type="submit">Submit Review</button>
+        <p class="form-message" id="review-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="booking-section section" id="booking">
+      <div class="booking-content">
+        <span class="eyebrow">MAKE IT A SPECIAL VISIT</span>
+        <h2>Reserve your table.</h2>
+        <p>Planning a visit? Reserve a table and enjoy a relaxed dining experience at Kaapi Courtyard.</p>
+      </div>
+
+      <form class="booking-form" id="booking-form">
+        <div class="form-grid">
+          <div>
+            <label for="booking-name">Name</label>
+            <input id="booking-name" type="text" placeholder="Your name" required minlength="2">
+          </div>
+          <div>
+            <label for="booking-phone">Mobile Number</label>
+            <input id="booking-phone" type="tel" placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" maxlength="10" required>
+          </div>
+          <div>
+            <label for="booking-date">Date</label>
+            <input id="booking-date" type="date" required>
+          </div>
+          <div>
+            <label for="booking-time">Time</label>
+            <input id="booking-time" type="time" min="07:00" max="21:00" required>
+          </div>
+          <div>
+            <label for="booking-guests">Number of Guests</label>
+            <select id="booking-guests" required>
+              <option value="1">1 Guest</option>
+              <option value="2" selected>2 Guests</option>
+              <option value="3">3 Guests</option>
+              <option value="4">4 Guests</option>
+              <option value="5">5 Guests</option>
+              <option value="6">6 Guests</option>
+              <option value="7">7 Guests</option>
+              <option value="8">8 Guests</option>
+              <option value="9">9 Guests</option>
+              <option value="10">10 Guests</option>
+              <option value="11">11 Guests</option>
+              <option value="12">12 Guests</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit">Reserve My Table</button>
+        <p class="form-message" id="booking-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="contact-section section" id="contact">
+      <div class="section-heading">
+        <span class="eyebrow">WE WOULD LOVE TO HEAR FROM YOU</span>
+        <h2>Contact Us</h2>
+        <p>Questions, visits or just a friendly hello — get in touch.</p>
+      </div>
+
+      <div class="contact-details">
+        <article class="contact-card">
+          <div class="contact-icon">☎</div>
+          <h3>Call Us</h3>
+          <p>+91 73391 02821</p>
+          <a href="tel:+917339102821">Call Now →</a>
+        </article>
+
+        <article class="contact-card">
+          <div class="contact-icon">📍</div>
+          <h3>Visit Us</h3>
+          <p>Poolankurichi, Sivaganga, Tamil Nadu, India</p>
+          <a href="https://www.google.com/maps/search/?api=1&query=Poolankurichi%2C+Sivaganga%2C+Tamil+Nadu%2C+India" target="_blank" rel="noopener">Get Directions →</a>
+        </article>
+      </div>
+
+      <div class="contact-map">
+        <iframe
+          src="https://www.google.com/maps?q=Poolankurichi%2C%20Sivaganga%2C%20Tamil%20Nadu%2C%20India&output=embed"
+          width="100%"
+          height="350"
+          style="border:0"
+          loading="lazy"
+          allowfullscreen
+          title="Map showing Poolankurichi, Sivaganga"
+        ></iframe>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <a class="brand footer-brand" href="#home">☕ Kaapi <strong>Courtyard</strong></a>
+      <p>Good food. Great memories.</p>
+    </div>
+    <div class="footer-contact">
+      <p>Poolankurichi, Sivaganga, Tamil Nadu, India</p>
+      <a href="tel:+917339102821">+91 73391 02821</a>
+    </div>
+    <p class="copyright">© <span id="current-year"></span> Kaapi Courtyard. All rights reserved.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+[
+  {
+    "id": 1,
+    "name": "Filter coffee",
+    "cat": "Drinks",
+    "price": 40,
+    "note": "Decoction brewed each morning"
+  },
+  {
+    "id": 2,
+    "name": "Masala chai",
+    "cat": "Drinks",
+    "price": 35,
+    "note": "Ginger and cardamom"
+  },
+  {
+    "id": 3,
+    "name": "Idli",
+    "cat": "Tiffin",
+    "price": 90,
+    "note": "With coconut chutney and podi"
+  },
+  {
+    "id": 4,
+    "name": "Masala dosa",
+    "cat": "Tiffin",
+    "price": 110,
+    "note": "With sambar and two chutneys"
+  },
+  {
+    "id": 5,
+    "name": "Mysore pak",
+    "cat": "Sweets",
+    "price": 50,
+    "note": "Two soft pieces"
+  },
+  {
+    "id": 6,
+    "name": "Medu vada",
+    "cat": "Snacks",
+    "price": 20,
+    "note": "Crispy vada with chutney",
+    "image": "https://www.chefkunalkapur.com/wp-content/uploads/2021/06/Medu-Vada-1300x867.jpg?v=1623509746",
+    "available": true
+  }
+]

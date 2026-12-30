@@ -1,0 +1,809 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaapi Courtyard | Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-body">
+
+  <section class="login-screen" id="login-screen">
+    <div class="login-card">
+      <a class="brand login-brand" href="index.html">☕ Kaapi <strong>Courtyard</strong></a>
+      <span class="eyebrow">RESTAURANT MANAGEMENT</span>
+      <h1>Admin Login</h1>
+      <p>Sign in to manage orders and reservations.</p>
+
+      <form id="login-form">
+        <label for="admin-id">Admin ID</label>
+        <input id="admin-id" type="text" placeholder="Enter admin ID" required>
+
+        <label for="admin-password">Password</label>
+        <input id="admin-password" type="password" placeholder="Enter password" required>
+
+        <button class="btn btn-primary btn-full" type="submit" id="login-button">Login to Dashboard</button>
+        <p id="login-message" class="form-message" aria-live="polite"></p>
+      </form>
+
+      <div class="demo-credentials">
+        <strong>Demo Admin Login</strong>
+        <p>Admin ID: <code>demo</code></p>
+        <p>Password: <code>deemo123</code></p>
+        <small>Demo changes are kept separate from the private Main Admin records.</small>
+      </div>
+
+      <a class="back-link" href="index.html">← Back to website</a>
+    </div>
+  </section>
+
+  <section class="admin-dashboard" id="dashboard-screen" hidden>
+    <aside class="admin-sidebar">
+      <a class="brand sidebar-brand" href="index.html">☕ Kaapi <strong>Courtyard</strong></a>
+
+      <div class="sidebar-label">MANAGEMENT</div>
+      <button class="sidebar-link active" data-section="dashboard">▦ Dashboard</button>
+      <button class="sidebar-link" data-section="orders">♨ Kitchen Orders</button>
+      <button class="sidebar-link" data-section="menu">☷ Menu Management</button>
+      <button class="sidebar-link" data-section="reservations">▣ Reservations</button>
+      <button class="sidebar-link" data-section="reviews">★ Customer Reviews</button>
+
+      <div class="sidebar-bottom">
+        <a href="index.html">↗ View Website</a>
+        <button id="logout-button">⇥ Logout</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <span class="eyebrow">KAAPI COURTYARD MANAGEMENT</span>
+          <h1 id="page-title">Dashboard Overview</h1>
+        </div>
+        <div class="admin-user">
+          <span class="admin-avatar" id="admin-avatar">A</span>
+          <div>
+            <strong id="admin-display-name">Administrator</strong>
+            <small id="admin-role-label">Admin account</small>
+          </div>
+        </div>
+      </header>
+
+      <section class="admin-section" id="dashboard-section">
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Total Orders</span>
+            <strong id="total-orders">0</strong>
+            <small>All recorded orders</small>
+          </article>
+          <article class="stat-card">
+            <span>New Orders</span>
+            <strong id="new-orders">0</strong>
+            <small>Waiting for kitchen</small>
+          </article>
+          <article class="stat-card">
+            <span>Preparing</span>
+            <strong id="preparing-orders">0</strong>
+            <small>Currently in kitchen</small>
+          </article>
+          <article class="stat-card">
+            <span>Completed</span>
+            <strong id="completed-orders">0</strong>
+            <small>Completed orders</small>
+          </article>
+          <article class="stat-card">
+            <span>Reservations</span>
+            <strong id="total-bookings">0</strong>
+            <small>Table requests</small>
+          </article>
+          <article class="stat-card">
+            <span>Total Sales</span>
+            <strong>₹<span id="total-revenue">0</span></strong>
+            <small>All non-cancelled orders</small>
+          </article>
+          <article class="stat-card">
+            <span>Today's Revenue</span>
+            <strong>₹<span id="today-revenue">0</span></strong>
+            <small>Non-cancelled orders today</small>
+          </article>
+          <article class="stat-card">
+            <span>Ready for Pickup</span>
+            <strong id="ready-orders">0</strong>
+            <small>Waiting for customers</small>
+          </article>
+        </div>
+
+        <div class="admin-panel sales-chart-panel">
+          <div class="panel-heading">
+            <div><h2>7-Day Sales</h2><p>Daily sales from this admin account's own order records</p></div>
+            <strong class="chart-total" id="seven-day-revenue">₹0</strong>
+          </div>
+          <div id="sales-chart" class="sales-chart" role="img" aria-label="Sales for the last seven days"></div>
+        </div>
+
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <div><h2>Recent Orders</h2><p>Latest customer orders</p></div>
+            <button class="small-action" data-go="orders">View All Orders →</button>
+          </div>
+          <div id="recent-orders" class="recent-orders"></div>
+        </div>
+      </section>
+
+      <section class="admin-section" id="orders-section" hidden>
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <div><h2>Kitchen Order Queue</h2><p>Orders placed by customers appear here automatically.</p></div>
+            <button class="small-action" id="refresh-orders">↻ Refresh</button>
+          </div>
+          <div class="kitchen-filters" id="kitchen-filters">
+            <button type="button" class="kitchen-filter active" data-order-filter="All">All</button>
+            <button type="button" class="kitchen-filter" data-order-filter="New">New</button>
+            <button type="button" class="kitchen-filter" data-order-filter="Preparing">Preparing</button>
+            <button type="button" class="kitchen-filter" data-order-filter="Ready">Ready</button>
+            <button type="button" class="kitchen-filter" data-order-filter="Completed">Completed</button>
+          </div>
+          <div id="orders-container" class="orders-container"></div>
+        </div>
+      </section>
+
+      <section class="admin-section" id="menu-section" hidden>
+        <div class="admin-panel menu-manager-panel">
+          <div class="panel-heading">
+            <div><h2>Menu Management</h2><p>Add dishes, update prices and control availability for this admin account.</p></div>
+            <button class="small-action" id="refresh-menu">↻ Refresh</button>
+          </div>
+          <form id="menu-item-form" class="menu-item-form">
+            <input type="hidden" id="menu-item-id">
+            <div class="menu-form-grid">
+              <div><label for="menu-item-name">Food name</label><input id="menu-item-name" required minlength="2" placeholder="e.g. Ghee podi idli"></div>
+              <div><label for="menu-item-category">Category</label><input id="menu-item-category" required placeholder="Tiffin"></div>
+              <div><label for="menu-item-price">Price (₹)</label><input id="menu-item-price" type="number" min="0.01" step="0.01" required placeholder="80"></div>
+              <div><label for="menu-item-image">Image URL (optional)</label><input id="menu-item-image" type="url" placeholder="https://..."></div>
+              <div class="menu-note-field"><label for="menu-item-note">Description</label><input id="menu-item-note" placeholder="Short description"></div>
+              <label class="menu-availability"><input id="menu-item-available" type="checkbox" checked> Available to customers</label>
+            </div>
+            <div class="menu-form-actions">
+              <button class="btn btn-primary" id="save-menu-item" type="submit">Add menu item</button>
+              <button class="small-action" id="cancel-menu-edit" type="button" hidden>Cancel edit</button>
+              <span id="menu-form-message" class="form-message" aria-live="polite"></span>
+            </div>
+          </form>
+          <div class="table-scroll">
+            <table class="admin-table menu-admin-table">
+              <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Availability</th><th>Actions</th></tr></thead>
+              <tbody id="menu-items-container"><tr><td colspan="5">Loading menu...</td></tr></tbody>
+            </table>
+          </div>
+          <p class="menu-scope-note">Main Admin changes update the customer website menu. Demo Admin changes stay inside the demo account.</p>
+        </div>
+      </section>
+
+      <section class="admin-section" id="reservations-section" hidden>
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <div><h2>Table Reservations</h2><p>Manage customer reservation requests.</p></div>
+            <button class="small-action" id="refresh-bookings">↻ Refresh</button>
+          </div>
+          <div class="table-scroll">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Phone</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Guests</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="bookings-container"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="admin-section" id="reviews-section" hidden>
+        <div class="admin-panel">
+          <div class="panel-heading">
+            <div><h2>Customer Reviews</h2><p>Read and manage reviews stored in this admin account.</p></div>
+            <button class="small-action" id="refresh-reviews">↻ Refresh</button>
+          </div>
+          <div id="admin-reviews-container" class="admin-reviews-list"><p class="empty-message">Loading reviews...</p></div>
+          <p class="menu-scope-note">New customer reviews are copied to both accounts. Deleting a review here affects only this account.</p>
+        </div>
+      </section>
+
+      <p class="admin-footer">Kaapi Courtyard Admin Panel · <span id="admin-year"></span></p>
+    </main>
+  </section>
+
+  <script>
+    const loginScreen = document.getElementById("login-screen");
+    const dashboardScreen = document.getElementById("dashboard-screen");
+    const loginForm = document.getElementById("login-form");
+    const loginMessage = document.getElementById("login-message");
+
+    let adminKey = sessionStorage.getItem("kaapi_admin_key") || "";
+    let adminRole = sessionStorage.getItem("kaapi_admin_role") || "";
+    let adminId = sessionStorage.getItem("kaapi_admin_id") || "";
+    let allOrders = [];
+    let activeOrderFilter = "All";
+    let adminMenuItems = [];
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    async function api(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-key": adminKey,
+          ...(options.headers || {})
+        }
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || "Something went wrong.");
+      }
+
+      return data;
+    }
+
+    function showDashboard() {
+      loginScreen.hidden = true;
+      dashboardScreen.hidden = false;
+
+      const isDemo = adminRole === "demo";
+
+      document.getElementById("admin-display-name").textContent =
+        adminId || (isDemo ? "Demo Admin" : "Main Admin");
+
+      document.getElementById("admin-role-label").textContent =
+        isDemo
+          ? "Demo account · Separate sample data"
+          : "Main Admin · Private records";
+
+      document.getElementById("admin-avatar").textContent =
+        isDemo ? "D" : "M";
+
+      loadDashboard();
+    }
+
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const button = document.getElementById("login-button");
+      button.disabled = true;
+      button.textContent = "Signing in...";
+      loginMessage.textContent = "";
+
+      try {
+        const response = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            adminId: document.getElementById("admin-id").value.trim(),
+            password: document.getElementById("admin-password").value
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Login failed.");
+        }
+
+        adminKey = result.adminKey;
+        adminRole = result.role || (
+          result.adminId === "demo" ? "demo" : "main"
+        );
+        adminId = result.adminId || document.getElementById("admin-id").value.trim();
+
+        sessionStorage.setItem("kaapi_admin_key", adminKey);
+        sessionStorage.setItem("kaapi_admin_role", adminRole);
+        sessionStorage.setItem("kaapi_admin_id", adminId);
+
+        showDashboard();
+
+      } catch (error) {
+        loginMessage.textContent = error.message;
+        loginMessage.className = "form-message error-message";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Login to Dashboard";
+      }
+    });
+
+    function switchSection(name) {
+      document.querySelectorAll(".admin-section").forEach(section => {
+        section.hidden = section.id !== `${name}-section`;
+      });
+
+      document.querySelectorAll(".sidebar-link").forEach(button => {
+        button.classList.toggle("active", button.dataset.section === name);
+      });
+
+      const titles = {
+        dashboard: "Dashboard Overview",
+        orders: "Kitchen Orders",
+        reservations: "Table Reservations",
+        menu: "Menu Management",
+        reviews: "Customer Reviews"
+      };
+
+      document.getElementById("page-title").textContent =
+        titles[name] || "Dashboard";
+      if (name === "menu") loadAdminMenu();
+      if (name === "reviews") loadAdminReviews();
+    }
+
+    document.querySelectorAll(".sidebar-link").forEach(button => {
+      button.addEventListener("click", () => {
+        switchSection(button.dataset.section);
+      });
+    });
+
+    document.querySelectorAll("[data-go]").forEach(button => {
+      button.addEventListener("click", () => {
+        switchSection(button.dataset.go);
+      });
+    });
+
+    function formatDate(value) {
+      return new Date(value).toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      });
+    }
+
+    function renderOrderSummary(order) {
+      const items = (order.items || []).map(item =>
+        `${escapeHTML(item.name)} × ${Number(item.quantity)}`
+      ).join(", ");
+
+      return `
+        <div class="recent-order-row">
+          <div>
+            <strong>${escapeHTML(order.orderNumber)}</strong>
+            <span>${escapeHTML(order.customerName)} · ${items}</span>
+          </div>
+          <div class="recent-order-right">
+            <strong>₹${Number(order.total).toFixed(0)}</strong>
+            <span class="status-pill status-${String(order.status).toLowerCase()}">${escapeHTML(order.status)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFullOrder(order) {
+      const items = (order.items || []).map(item => `
+        <li>
+          <span>${escapeHTML(item.name)} × ${Number(item.quantity)}</span>
+          <strong>₹${(Number(item.price) * Number(item.quantity)).toFixed(0)}</strong>
+        </li>
+      `).join("");
+
+      return `
+        <article class="kitchen-order">
+          <div class="kitchen-order-top">
+            <div>
+              <span class="order-number">${escapeHTML(order.orderNumber)}</span>
+              ${order.demo ? '<span class="demo-tag">DEMO</span>' : ""}
+              <h3>${escapeHTML(order.customerName)}</h3>
+              <p>${escapeHTML(order.customerPhone)}</p>
+            </div>
+            <span class="status-pill status-${String(order.status).toLowerCase()}">${escapeHTML(order.status)}</span>
+          </div>
+
+          <ul class="order-items">${items}</ul>
+
+          <div class="kitchen-order-bottom">
+            <div>
+              <strong class="order-total">₹${Number(order.total).toFixed(0)}</strong>
+              <small>${formatDate(order.createdAt)}</small>
+            </div>
+
+            <div class="order-actions">
+              <select data-status="${escapeHTML(order.id)}" aria-label="Change order status">
+                ${["New", "Preparing", "Ready", "Completed", "Cancelled"].map(status =>
+                  `<option value="${status}" ${order.status === status ? "selected" : ""}>${status}</option>`
+                ).join("")}
+              </select>
+              ${order.status !== "Completed" && order.status !== "Cancelled" ? `<button class="next-status-btn" data-next-status="${escapeHTML(order.id)}" type="button">${order.status === "New" ? "Start preparing →" : order.status === "Preparing" ? "Mark ready →" : "Complete order ✓"}</button>` : ""}
+              <button class="delete-btn" data-delete-order="${escapeHTML(order.id)}" type="button">Delete</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function resetMenuForm() {
+      document.getElementById("menu-item-form").reset();
+      document.getElementById("menu-item-id").value = "";
+      document.getElementById("menu-item-available").checked = true;
+      document.getElementById("save-menu-item").textContent = "Add menu item";
+      document.getElementById("cancel-menu-edit").hidden = true;
+      document.getElementById("menu-form-message").textContent = "";
+    }
+
+    async function loadAdminMenu() {
+      try {
+        adminMenuItems = await api("/api/admin/menu");
+        renderAdminMenu();
+      } catch (error) {
+        document.getElementById("menu-items-container").innerHTML =
+          `<tr><td colspan="5">${escapeHTML(error.message)}</td></tr>`;
+      }
+    }
+
+    function renderAdminMenu() {
+      const tbody = document.getElementById("menu-items-container");
+      tbody.innerHTML = adminMenuItems.length ? adminMenuItems.map(item => `
+        <tr>
+          <td><strong>${escapeHTML(item.name)}</strong><small class="menu-item-note">${escapeHTML(item.note || "")}</small></td>
+          <td>${escapeHTML(item.cat)}</td>
+          <td>₹${Number(item.price).toFixed(0)}</td>
+          <td><label class="availability-toggle"><input type="checkbox" data-menu-availability="${Number(item.id)}" ${item.available !== false ? "checked" : ""}> ${item.available === false ? "Unavailable" : "Available"}</label></td>
+          <td><div class="menu-row-actions"><button class="small-action" data-edit-menu="${Number(item.id)}" type="button">Edit</button><button class="delete-btn" data-delete-menu="${Number(item.id)}" type="button">Delete</button></div></td>
+        </tr>
+      `).join("") : '<tr><td colspan="5" class="empty-message">No menu items. Add your first dish above.</td></tr>';
+
+      tbody.querySelectorAll("[data-edit-menu]").forEach(button => button.addEventListener("click", () => {
+        const item = adminMenuItems.find(entry => Number(entry.id) === Number(button.dataset.editMenu));
+        if (!item) return;
+        document.getElementById("menu-item-id").value = item.id;
+        document.getElementById("menu-item-name").value = item.name;
+        document.getElementById("menu-item-category").value = item.cat;
+        document.getElementById("menu-item-price").value = item.price;
+        document.getElementById("menu-item-image").value = item.image || "";
+        document.getElementById("menu-item-note").value = item.note || "";
+        document.getElementById("menu-item-available").checked = item.available !== false;
+        document.getElementById("save-menu-item").textContent = "Save changes";
+        document.getElementById("cancel-menu-edit").hidden = false;
+        document.getElementById("menu-form-message").textContent = "Editing " + item.name;
+        document.getElementById("menu-item-form").scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
+
+      tbody.querySelectorAll("[data-menu-availability]").forEach(toggle => toggle.addEventListener("change", async () => {
+        try {
+          await api(`/api/admin/menu/${toggle.dataset.menuAvailability}/availability`, {
+            method: "PATCH", body: JSON.stringify({ available: toggle.checked })
+          });
+          await loadAdminMenu();
+        } catch (error) { alert(error.message); await loadAdminMenu(); }
+      }));
+
+      tbody.querySelectorAll("[data-delete-menu]").forEach(button => button.addEventListener("click", async () => {
+        if (!confirm("Delete this menu item? Existing order records will remain unchanged.")) return;
+        try {
+          await api(`/api/admin/menu/${button.dataset.deleteMenu}`, { method: "DELETE" });
+          await loadAdminMenu();
+        } catch (error) { alert(error.message); }
+      }));
+    }
+
+    document.getElementById("menu-item-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const id = document.getElementById("menu-item-id").value;
+      const payload = {
+        name: document.getElementById("menu-item-name").value.trim(),
+        cat: document.getElementById("menu-item-category").value.trim(),
+        price: Number(document.getElementById("menu-item-price").value),
+        image: document.getElementById("menu-item-image").value.trim(),
+        note: document.getElementById("menu-item-note").value.trim(),
+        available: document.getElementById("menu-item-available").checked
+      };
+      const message = document.getElementById("menu-form-message");
+      try {
+        await api(id ? `/api/admin/menu/${id}` : "/api/admin/menu", {
+          method: id ? "PUT" : "POST", body: JSON.stringify(payload)
+        });
+        resetMenuForm();
+        message.textContent = id ? "Menu item updated successfully." : "Menu item added successfully.";
+        message.className = "form-message success-message";
+        await loadAdminMenu();
+      } catch (error) {
+        message.textContent = error.message;
+        message.className = "form-message error-message";
+      }
+    });
+
+    document.getElementById("cancel-menu-edit").addEventListener("click", resetMenuForm);
+    document.getElementById("refresh-menu").addEventListener("click", loadAdminMenu);
+
+    function localDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function renderSalesChart(orders) {
+      const days = [];
+      const today = new Date();
+
+      for (let offset = 6; offset >= 0; offset--) {
+        const date = new Date(today);
+        date.setDate(today.getDate() - offset);
+        days.push({
+          key: localDateKey(date),
+          label: date.toLocaleDateString("en-IN", { weekday: "short" }),
+          amount: 0
+        });
+      }
+
+      const totals = new Map(days.map(day => [day.key, day]));
+      orders.forEach(order => {
+        if (order.status === "Cancelled" || !order.createdAt) return;
+        const date = new Date(order.createdAt);
+        if (Number.isNaN(date.getTime())) return;
+        const day = totals.get(localDateKey(date));
+        if (day) day.amount += Number(order.total || 0);
+      });
+
+      const max = Math.max(...days.map(day => day.amount), 1);
+      const sevenDayTotal = days.reduce((sum, day) => sum + day.amount, 0);
+      document.getElementById("seven-day-revenue").textContent =
+        `₹${sevenDayTotal.toFixed(0)}`;
+
+      document.getElementById("sales-chart").innerHTML = days.map(day => {
+        const height = day.amount > 0 ? Math.max(6, (day.amount / max) * 100) : 3;
+        return `
+          <div class="sales-chart-column" title="${day.key}: ₹${day.amount.toFixed(0)}">
+            <strong>₹${day.amount.toFixed(0)}</strong>
+            <div class="sales-chart-track"><span style="height:${height}%"></span></div>
+            <small>${day.label}</small>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadDashboard() {
+      try {
+        const [orders, bookings] = await Promise.all([
+          api("/api/orders"),
+          api("/api/bookings")
+        ]);
+
+        const totalOrders = orders.length;
+        const newOrders = orders.filter(order => order.status === "New").length;
+        const preparingOrders = orders.filter(order => order.status === "Preparing").length;
+        const completedOrders = orders.filter(order => order.status === "Completed").length;
+        const readyOrders = orders.filter(order => order.status === "Ready").length;
+
+        const activeOrders = orders.filter(order => order.status !== "Cancelled");
+        const revenue = activeOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
+
+        const todayKey = localDateKey(new Date());
+        const todayRevenue = activeOrders.reduce((sum, order) => {
+          if (!order.createdAt) return sum;
+          const date = new Date(order.createdAt);
+          return !Number.isNaN(date.getTime()) && localDateKey(date) === todayKey
+            ? sum + Number(order.total || 0)
+            : sum;
+        }, 0);
+
+        document.getElementById("total-orders").textContent = totalOrders;
+        document.getElementById("new-orders").textContent = newOrders;
+        document.getElementById("preparing-orders").textContent = preparingOrders;
+        document.getElementById("completed-orders").textContent = completedOrders;
+        document.getElementById("total-bookings").textContent = bookings.length;
+        document.getElementById("total-revenue").textContent = revenue.toFixed(0);
+        document.getElementById("today-revenue").textContent = todayRevenue.toFixed(0);
+        document.getElementById("ready-orders").textContent = readyOrders;
+        renderSalesChart(orders);
+
+        const recent = orders.slice(0, 5);
+
+        document.getElementById("recent-orders").innerHTML = recent.length
+          ? recent.map(renderOrderSummary).join("")
+          : '<p class="empty-message">No orders have been placed yet.</p>';
+
+        allOrders = orders;
+        renderKitchenOrders();
+
+        document.getElementById("bookings-container").innerHTML = bookings.length
+          ? bookings.map(booking => `
+            <tr>
+              <td><strong>${escapeHTML(booking.name)}</strong></td>
+              <td>${escapeHTML(booking.phone)}</td>
+              <td>${escapeHTML(booking.date)}</td>
+              <td>${escapeHTML(booking.time)}</td>
+              <td>${Number(booking.guests)}</td>
+              <td>
+                <button class="delete-btn" data-delete-booking="${escapeHTML(booking.id)}" type="button">
+                  Remove
+                </button>
+              </td>
+            </tr>
+          `).join("")
+          : '<tr><td colspan="6" class="empty-message">No reservations yet.</td></tr>';
+
+        attachBookingActions();
+
+      } catch (error) {
+        if (
+          error.message.toLowerCase().includes("log in") ||
+          error.message.toLowerCase().includes("unauthorized")
+        ) {
+          await logout();
+        } else {
+          console.error(error);
+        }
+      }
+    }
+
+
+    async function loadAdminReviews() {
+      const container = document.getElementById("admin-reviews-container");
+      container.innerHTML = '<p class="empty-message">Loading reviews...</p>';
+      try {
+        const reviews = await api("/api/admin/reviews");
+        container.innerHTML = reviews.length ? reviews.map(review => `
+          <article class="admin-review-card">
+            <div class="admin-review-heading"><div><strong>${escapeHTML(review.name)}</strong><span class="review-stars">${"★".repeat(Number(review.rating))}${"☆".repeat(5 - Number(review.rating))}</span></div><small>${formatDate(review.createdAt)}</small></div>
+            <p>${escapeHTML(review.comment)}</p>
+            <button class="delete-btn" type="button" data-delete-review="${escapeHTML(review.id)}">Delete Review</button>
+          </article>
+        `).join("") : '<p class="empty-message">No customer reviews yet.</p>';
+        container.querySelectorAll("[data-delete-review]").forEach(button => button.addEventListener("click", async () => {
+          if (!confirm("Delete this review from this admin account only?")) return;
+          try {
+            await api(`/api/admin/reviews/${encodeURIComponent(button.dataset.deleteReview)}`, { method: "DELETE" });
+            await loadAdminReviews();
+          } catch (error) { alert(error.message); }
+        }));
+      } catch (error) {
+        container.innerHTML = `<p class="error-message">${escapeHTML(error.message)}</p>`;
+      }
+    }
+
+    function renderKitchenOrders() {
+      const filtered = activeOrderFilter === "All"
+        ? allOrders
+        : allOrders.filter(order => order.status === activeOrderFilter);
+      document.getElementById("orders-container").innerHTML = filtered.length
+        ? filtered.map(renderFullOrder).join("")
+        : `<p class="empty-message">No ${activeOrderFilter === "All" ? "" : activeOrderFilter.toLowerCase() + " "}orders found.</p>`;
+      attachOrderActions();
+    }
+
+    document.querySelectorAll("[data-order-filter]").forEach(button => button.addEventListener("click", () => {
+      activeOrderFilter = button.dataset.orderFilter;
+      document.querySelectorAll("[data-order-filter]").forEach(item => item.classList.toggle("active", item === button));
+      renderKitchenOrders();
+    }));
+
+    function attachOrderActions() {
+      document.querySelectorAll("[data-next-status]").forEach(button => button.addEventListener("click", async () => {
+        const order = allOrders.find(item => item.id === button.dataset.nextStatus);
+        if (!order) return;
+        const flow = { New: "Preparing", Preparing: "Ready", Ready: "Completed" };
+        const nextStatus = flow[order.status];
+        if (!nextStatus) return;
+        button.disabled = true;
+        try {
+          const updateResult = await api(`/api/orders/${encodeURIComponent(order.id)}/status`, {
+            method: "PATCH", body: JSON.stringify({ status: nextStatus })
+          });
+          if (updateResult.receiptEmailMessage) alert(updateResult.receiptEmailMessage);
+          await loadDashboard();
+        } catch (error) { alert(error.message); button.disabled = false; }
+      }));
+
+      document.querySelectorAll("[data-status]").forEach(select => {
+        select.addEventListener("change", async () => {
+          try {
+            await api(
+              `/api/orders/${encodeURIComponent(select.dataset.status)}/status`,
+              {
+                method: "PATCH",
+                body: JSON.stringify({ status: select.value })
+              }
+            );
+
+            await loadDashboard();
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-delete-order]").forEach(button => {
+        button.addEventListener("click", async () => {
+          if (!confirm("Delete this order?")) return;
+
+          try {
+            await api(
+              `/api/orders/${encodeURIComponent(button.dataset.deleteOrder)}`,
+              { method: "DELETE" }
+            );
+
+            await loadDashboard();
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+      });
+    }
+
+    function attachBookingActions() {
+      document.querySelectorAll("[data-delete-booking]").forEach(button => {
+        button.addEventListener("click", async () => {
+          if (!confirm("Remove this reservation?")) return;
+
+          try {
+            await api(
+              `/api/bookings/${encodeURIComponent(button.dataset.deleteBooking)}`,
+              { method: "DELETE" }
+            );
+
+            await loadDashboard();
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+      });
+    }
+
+    document.getElementById("refresh-orders").addEventListener("click", loadDashboard);
+    document.getElementById("refresh-bookings").addEventListener("click", loadDashboard);
+    document.getElementById("refresh-reviews").addEventListener("click", loadAdminReviews);
+
+    async function logout() {
+      const currentKey = adminKey;
+
+      try {
+        if (currentKey) {
+          await fetch("/api/admin/logout", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-admin-key": currentKey
+            }
+          });
+        }
+      } catch (error) {
+        console.warn("Logout request could not be completed:", error);
+      } finally {
+        sessionStorage.removeItem("kaapi_admin_key");
+        sessionStorage.removeItem("kaapi_admin_role");
+        sessionStorage.removeItem("kaapi_admin_id");
+
+        adminKey = "";
+        adminRole = "";
+        adminId = "";
+
+        dashboardScreen.hidden = true;
+        loginScreen.hidden = false;
+        loginForm.reset();
+        loginMessage.textContent = "";
+        switchSection("dashboard");
+      }
+    }
+
+    document.getElementById("logout-button").addEventListener("click", logout);
+    document.getElementById("admin-year").textContent = new Date().getFullYear();
+
+    if (adminKey) {
+      showDashboard();
+    }
+  </script>
+</body>
+</html>
